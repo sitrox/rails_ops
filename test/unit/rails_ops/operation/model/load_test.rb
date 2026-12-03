@@ -165,7 +165,43 @@ class RailsOps::Operation::Model::LoadTest < ActiveSupport::TestCase
     end
   end
 
+  def test_shared_lock_statement_per_adapter
+    g = Group.create
+    op = BASIC_OP.new(id: g.id)
+
+    {
+      'Mysql2'         => 'LOCK IN SHARE MODE',
+      'Trilogy'        => 'LOCK IN SHARE MODE',
+      'PostgreSQL'     => 'FOR SHARE',
+      'OracleEnhanced' => true,
+      'SQLite'         => true
+    }.each do |adapter_name, lock_value|
+      with_adapter_name(adapter_name) do
+        assert_equal lock_value, op.send(:lock_relation, Group.all).lock_value, adapter_name
+      end
+    end
+  end
+
+  def test_shared_lock_statement_uses_connection_of_extended_model
+    g = Group.create
+    cls = Class.new(RailsOps::Operation::Model::Load) { model Group }
+    op = cls.new(id: g.id)
+
+    postgresql = Struct.new(:adapter_name).new('PostgreSQL')
+    cls.model.define_singleton_method(:connection) { postgresql }
+
+    assert_equal 'FOR SHARE', op.send(:lock_relation, Group.all).lock_value
+  end
+
   private
+
+  def with_adapter_name(name)
+    connection = Group.connection
+    connection.singleton_class.define_method(:adapter_name) { name }
+    yield
+  ensure
+    connection.singleton_class.remove_method(:adapter_name)
+  end
 
   def with_lock_models_at_build(value)
     previous = RailsOps.config.lock_models_at_build

@@ -1396,9 +1396,10 @@ class Operations::User::Update < RailsOps::Operation::Model::Load
 end
 ```
 
-One caveat is that shared locking is only supported for MySQL (MariaDB),
-PostgreSQL and Oracle DB databases, any other database will always use an
-exclusive lock.
+One caveat is that shared locking is only supported for MySQL (MariaDB) and
+PostgreSQL databases, any other database (including Oracle DB) will always use
+an exclusive lock. On these databases, two `Load` operations of the same record
+wait for each other until the first transaction ends.
 
 You can also dynamically enable or disable locking by creating an instance
 method `lock_model_at_build?`:

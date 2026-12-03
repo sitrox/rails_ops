@@ -50,8 +50,8 @@ class RailsOps::Operation::Model::Load < RailsOps::Operation::Model
 
   # Method to set the lock mode, which can either be :exclusive to use
   # an exclusive write lock, or :shared to use a shared lock. Please note
-  # that currently, :shared only works for MySql, Postgresql and Oracle DB,
-  # other adapters always use the exclusive lock.
+  # that currently, :shared only works for MySql and Postgresql, other
+  # adapters (including Oracle DB) always use the exclusive lock.
   def self.lock_mode(lock_mode)
     fail "Unknown lock mode #{lock_mode}" unless %i[shared exclusive].include?(lock_mode)
 
@@ -151,10 +151,10 @@ class RailsOps::Operation::Model::Load < RailsOps::Operation::Model
   end
 
   def shared_lock_statement
-    adapter_type = ActiveRecord::Base.connection.adapter_name.downcase.to_sym
+    adapter_type = self.class.model.connection.adapter_name.downcase.to_sym
 
     case adapter_type
-    when :mysql, :mysql2, :oracleenhanced, :trilogy
+    when :mysql, :mysql2, :trilogy
       return 'LOCK IN SHARE MODE'
     when :postgresql
       return 'FOR SHARE'
@@ -163,7 +163,8 @@ class RailsOps::Operation::Model::Load < RailsOps::Operation::Model
     # Don't return anything, which will make the `lock` statement
     # use the normal, exclusive lock. This might be suboptimal for other
     # database adapters, but we'd rather lock too restrictive, such that
-    # no race-conditions may occur.
+    # no race-conditions may occur. Oracle DB lands here too: its only shared
+    # lock, `LOCK TABLE ... IN SHARE MODE`, locks the whole table.
     return nil
   end
 end

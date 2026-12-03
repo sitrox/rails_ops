@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.9.1.rc0 (2026-12-03)
+
+* Fix `Load` operations on Oracle DB, which have failed with `ORA-00933: SQL
+  command not properly ended` since 1.9.0 turned locking on by default.
+  Oracle has no shared row lock, so `lock_mode :shared` takes an exclusive
+  lock (`FOR UPDATE`) there, as it does on every database other than MySQL
+  and PostgreSQL.
+
+  On Oracle, two operations that load the same record therefore wait for
+  each other until the first transaction ends. Turn locking off per
+  operation with `lock_model_at_build false`, or for the whole application
+  with `config.lock_models_at_build = false`.
+
+* Choose the shared lock statement by the database adapter of the
+  operation's model rather than that of `ActiveRecord::Base`, so a model on
+  another database gets the right statement.
+
+Internal reference: `#157423`.
+
 ## 1.9.0 (2026-10-29)
 
 * Lock models at build again. Since 1.5.5, `Load`, `Update` and `Destroy`
