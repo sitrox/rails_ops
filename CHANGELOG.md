@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.1 (2026-12-08)
+
+* Stable release based on previous RC releases
+
+* Read previous `1.9.1.rcX` entries for all changes included in this stable
+  release.
+
 ## 1.9.1.rc0 (2026-12-03)
 
 * Fix `Load` operations on Oracle DB, which have failed with `ORA-00933: SQL
