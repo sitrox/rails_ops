@@ -190,7 +190,11 @@ class RailsOps::Operation::Model::LoadTest < ActiveSupport::TestCase
     postgresql = Struct.new(:adapter_name).new('PostgreSQL')
     cls.model.define_singleton_method(:connection) { postgresql }
 
-    assert_equal 'FOR SHARE', op.send(:lock_relation, Group.all).lock_value
+    begin
+      assert_equal 'FOR SHARE', op.send(:lock_relation, Group.all).lock_value
+    ensure
+      cls.model.singleton_class.remove_method(:connection)
+    end
   end
 
   private
